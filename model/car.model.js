@@ -33,7 +33,6 @@ const carSchema = new mongoose.Schema(
       required: true
     },
 
-    
     // BODY TYPE
     bodyType: {
       type: String,
@@ -41,12 +40,31 @@ const carSchema = new mongoose.Schema(
       default: null
     },
 
+    // COLOR
+    color: {
+      type: String,
+      trim: true,
+      default: ""
+    },
+
+    // SEATS (used for cars)
+    seats: {
+      type: Number,
+      default: null
+    },
+
+    // FEATURES (Sunroof, Rear AC, ...)
+    features: [
+      {
+        type: String
+      }
+    ],
 
     // VEHICLE CONDITION
     condition: {
       type: String,
-       enum: ["New", "Used", "Used Car", "Pre-Owned"],
-      required: true,
+      enum: ["New", "Used", "Used Car", "Pre-Owned"],
+      required: true
     },
 
     // SPECIFICATIONS
@@ -74,7 +92,7 @@ const carSchema = new mongoose.Schema(
         "2nd Owner",
         "3rd Owner",
         "4th Owner",
-        '4+ Owners',
+        "4+ Owners"
       ],
       default: "1st Owner"
     },
@@ -86,11 +104,16 @@ const carSchema = new mongoose.Schema(
     },
 
     // PAYMENT METHOD SELECTED BY SELLER
+    // "Bank Transfer" and "Finance / Loan" are no longer shown in the app,
+    // but they stay here so the older listings that already use them
+    // remain valid.
     paymentMethod: {
       type: String,
       enum: [
         "GPay",
         "PhonePe",
+        "Paytm",
+        "Debit / Credit Card",
         "Bank Transfer",
         "Finance / Loan"
       ],
@@ -118,6 +141,23 @@ const carSchema = new mongoose.Schema(
       }
     ],
 
+    // VEHICLE VIDEO
+    video: {
+      url: {
+        type: String,
+        default: null
+      },
+      publicId: {
+        type: String,
+        default: null
+      },
+      duration: {
+        type: Number,
+        max: 40,
+        default: null
+      }
+    },
+
     // SELLER
     seller: {
       type: mongoose.Schema.Types.ObjectId,
@@ -142,33 +182,33 @@ const carSchema = new mongoose.Schema(
       default: "FREE"
     },
 
-// BOOSTER PACK
-boostStatus: {
-  type: String,
-  enum: ["NONE", "PENDING", "ACTIVE", "EXPIRED"],
-  default: "NONE"
-},
+    // BOOSTER PACK
+    boostStatus: {
+      type: String,
+      enum: ["NONE", "PENDING", "ACTIVE", "EXPIRED"],
+      default: "NONE"
+    },
 
-boostType: {
-  type: String,
-  enum: ["15_DAYS", "30_DAYS"],
-  default: null
-},
+    boostType: {
+      type: String,
+      enum: ["15_DAYS", "30_DAYS"],
+      default: null
+    },
 
-boostStartDate: {
-  type: Date,
-  default: null
-},
+    boostStartDate: {
+      type: Date,
+      default: null
+    },
 
-boostEndDate: {
-  type: Date,
-  default: null
-},
+    boostEndDate: {
+      type: Date,
+      default: null
+    },
 
-boostPaymentId: {
-  type: String,
-  default: null
-},
+    boostPaymentId: {
+      type: String,
+      default: null
+    },
 
     // LISTING STATUS
     status: {

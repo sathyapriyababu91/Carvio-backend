@@ -17,9 +17,12 @@ const userRoutes = require("./routes/user.routes");
 const carRoutes = require("./routes/car.routes");
 const paymentRoutes = require("./routes/payment.routes");
 const uploadRoutes = require("./routes/upload.routes");
+const videoRoutes = require("./routes/video.routes");
 const chatRoutes = require("./routes/chat.routes");
 const aiRoutes = require("./routes/ai.routes");
 const feedbackRoutes = require("./routes/feedback.routes");
+const rtoRoutes = require("./routes/rto.routes");
+const registrationRoutes = require("./routes/registration.routes");
 const {
   setSocketIO,
 } = require("./utils/socket");
@@ -64,9 +67,12 @@ app.use("/car", carRoutes);
 app.use("/user", userRoutes);
 app.use("/payment", paymentRoutes);
 app.use("/upload", uploadRoutes);
+app.use("/upload", videoRoutes);
 app.use("/chat", chatRoutes);
 app.use("/ai", aiRoutes);
 app.use("/feedbacks", feedbackRoutes);
+app.use("/api/rto", rtoRoutes);
+app.use("/api/registration", registrationRoutes);
 
 // Socket.IO Authentication
 io.use((socket, next) => {

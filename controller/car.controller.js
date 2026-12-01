@@ -73,6 +73,7 @@ const addCar = async (req, res) => {
 
     const {
       vehicleType,
+      bodyType,
       title,
       brand,
       variant,
@@ -170,6 +171,8 @@ const addCar = async (req, res) => {
     const vehicleData = {
 
       vehicleType,
+
+      bodyType: bodyType || undefined,
 
       title,
 
@@ -877,6 +880,7 @@ const updateCar = async (req, res) => {
     const seller = req.user.id;
 
     const {
+      bodyType,
       brand,
       modelName,
       variant,
@@ -951,6 +955,9 @@ const updateCar = async (req, res) => {
 
     // UPDATE VEHICLE
     car.brand = brand;
+    if (bodyType) {
+      car.bodyType = bodyType;
+    }
     car.modelName = finalModelName;
     car.title = `${brand} ${finalModelName}`;
     car.year = year;

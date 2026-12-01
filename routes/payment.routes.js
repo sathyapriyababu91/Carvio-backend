@@ -9,10 +9,10 @@ const verifyToken = require("../middleware/auth.middleware");
 
 const router = express.Router();
 
-// Create Razorpay order
+// Create cash free order
 router.post("/create-order", verifyToken, createPaymentOrder);
 
-// Verify Razorpay payment
+// Verify cash free payment
 router.post("/verify", verifyToken, verifyPayment);
 
 // Logged-in user's payment history

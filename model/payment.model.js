@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 
 const paymentSchema = new mongoose.Schema(
@@ -47,7 +46,8 @@ const paymentSchema = new mongoose.Schema(
       immutable: true,
     },
 
-    razorpayOrderId: {
+    // Cashfree order_id (unique per payment attempt)
+    orderId: {
       type: String,
       required: true,
       unique: true,
@@ -55,21 +55,27 @@ const paymentSchema = new mongoose.Schema(
       immutable: true,
     },
 
-    razorpayPaymentId: {
+    // Session ID returned by Cashfree Create Order API for checkout
+    paymentSessionId: {
       type: String,
       default: null,
       trim: true,
     },
 
-    razorpaySignature: {
+    // Payment ID returned by Cashfree after payment attempt/completion
+    cfPaymentId: {
       type: String,
       default: null,
-      validate: {
-        validator: (value) =>
-          value === null ||
-          /^[a-f0-9]{64}$/i.test(value),
-        message: "Invalid Razorpay signature format",
-      },
+      trim: true,
+    },
+
+    // How the user paid (e.g., upi, card, netbanking, wallet)
+    paymentMethod: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      maxlength: 30,
+      default: null,
     },
 
     status: {
