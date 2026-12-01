@@ -54,7 +54,7 @@ const getCashfreeBaseUrl = () => {
 
 const getCashfreeHeaders = () => {
   const clientId = process.env.CASHFREE_CLIENT_ID;
-  const clientSecret = process.env.CASHFREE_CLIENT_SECRET;
+  const clientSecret = process.env.CASHFREE_SECRET_KEY;
 
   if (!clientId || !clientSecret) {
     throw new Error("Cashfree API keys are not configured in environment variables");
