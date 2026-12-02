@@ -107,6 +107,7 @@ const createCashfreeOrderApi = async ({
     const errMsg = data?.message || "Failed to create Cashfree order";
     const error = new Error(errMsg);
     error.cashfreeResponse = data;
+    error.cashfreeStatus = response.status;
     throw error;
   }
 
@@ -349,15 +350,27 @@ const createPaymentOrder = async (req, res) => {
       order: cfOrder,
     });
   } catch (err) {
-    console.error("CASHFREE ORDER ERROR:", err);
+    // Full details go to the server logs (Render > Logs)
+    console.error("CASHFREE ORDER ERROR:", err.message);
+    console.error("CASHFREE ENV:", (process.env.CASHFREE_ENV || "SANDBOX").toUpperCase());
+    console.error("CASHFREE KEYS SET:", {
+      clientId: !!process.env.CASHFREE_CLIENT_ID,
+      secret: !!process.env.CASHFREE_SECRET_KEY,
+    });
+    if (err.cashfreeResponse) {
+      console.error(
+        "CASHFREE RESPONSE:",
+        err.cashfreeStatus,
+        JSON.stringify(err.cashfreeResponse)
+      );
+    }
+    console.error(err);
 
     return res.status(500).json({
       success: false,
       message: "Failed to create payment order",
-      error:
-        process.env.NODE_ENV === "development"
-          ? err.message
-          : undefined,
+      error: err.message,
+      cashfree: err.cashfreeResponse || undefined,
     });
   }
 };

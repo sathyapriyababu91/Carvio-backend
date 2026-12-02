@@ -1,3 +1,4 @@
+
 const Car = require("../model/car.model");
 const User = require("../model/user.model");
 
@@ -30,22 +31,17 @@ const getListingFee = (vehicleType, price) => {
       return 300;
     }
 
-
     return 500;
   }
 
   return null;
 };
+
 // FREE LISTING VALIDITY
 
 const FREE_LISTING_DAYS = 30;
 
-
 // FIRST FREE LISTING ONLY
-// Free listing is allowed only if:
-// 1. the user's category flag is not already marked as used, AND
-// 2. this seller has no earlier FREE listing in the Car collection
-//    for the same vehicle type (protects against a reset/missing flag)
 
 const canUseFreeListing = async (user, vehicleType) => {
   if (user.freeListingUsedByCategory?.[vehicleType] === true) {
@@ -63,12 +59,8 @@ const canUseFreeListing = async (user, vehicleType) => {
 
 // 1. ADD NEW VEHICLE
 
-
 const addCar = async (req, res) => {
-
   try {
-
-    // User ID comes from JWT middleware
     const seller = req.user.id;
 
     const {
@@ -91,28 +83,18 @@ const addCar = async (req, res) => {
       images
     } = req.body;
 
-    // VALIDATE VEHICLE TYPE
-
     const validVehicleTypes = [
       "Car",
       "Two Wheeler",
       "Commercial Vehicle"
     ];
 
-    if (
-      !vehicleType ||
-      !validVehicleTypes.includes(vehicleType)
-    ) {
-
+    if (!vehicleType || !validVehicleTypes.includes(vehicleType)) {
       return res.status(400).json({
         success: false,
         message: "Valid vehicle type is required"
       });
-
     }
-
-
-    // VALIDATE VEHICLE PRICE
 
     const numericPrice = Number(price);
 
@@ -134,124 +116,90 @@ const addCar = async (req, res) => {
       });
     }
 
-    // FIND LOGGED-IN USER
-
-
     const user = await User.findById(seller);
 
     if (!user) {
-
       return res.status(404).json({
         success: false,
         message: "User not found"
       });
-
     }
 
-    // MODEL NAME
-
-    const finalModelName =
-      modelName || variant;
+    const finalModelName = modelName || variant;
 
     if (!finalModelName) {
-
       return res.status(400).json({
         success: false,
         message: "Vehicle model is required"
       });
-
     }
 
-
-
-
-    // COMMON VEHICLE DATA
-
-
     const vehicleData = {
-
       vehicleType,
-
       bodyType: bodyType || undefined,
-
       title,
-
       brand,
-
       modelName: finalModelName,
-
       year,
-
       condition,
-
       kmsDriven,
-
       fuelType,
-
       transmission,
-
       ownerType,
-
       price,
-
       paymentMethod,
-
       location,
-
       description,
-
       images,
-
       seller: user._id
-
     };
 
     // CHECK FREE LISTING
+
     const freeListingAvailable =
       await canUseFreeListing(user, vehicleType);
-    
-if (freeListingAvailable) {
-  const expiryDate = new Date();
 
-  expiryDate.setDate(
-    expiryDate.getDate() + FREE_LISTING_DAYS
-  );
+    if (freeListingAvailable) {
+      const expiryDate = new Date();
 
-  const freeCar = new Car({
-    ...vehicleData,
-    isFreeListing: true,
-    listingFee: 0,
-    paymentStatus: "FREE",
-    status: "ACTIVE",
-    expiresAt: expiryDate
-  });
+      expiryDate.setDate(
+        expiryDate.getDate() + FREE_LISTING_DAYS
+      );
 
-  // Save the vehicle
-  const savedCar = await freeCar.save();
+      const freeCar = new Car({
+        ...vehicleData,
+        isFreeListing: true,
+        listingFee: 0,
+        paymentStatus: "FREE",
+        status: "ACTIVE",
+        expiresAt: expiryDate
+      });
 
-  // Mark this category's free listing as used
-  const usedAt = new Date();
+      const savedCar = await freeCar.save();
 
-  user.set(
-    `freeListingUsedByCategory.${vehicleType}`,
-    true
-  );
+      const usedAt = new Date();
 
-  user.set(
-    `freeListingUsedAtByCategory.${vehicleType}`,
-    usedAt
-  );
+      user.set(
+        `freeListingUsedByCategory.${vehicleType}`,
+        true
+      );
 
-  await user.save();
+      user.set(
+        `freeListingUsedAtByCategory.${vehicleType}`,
+        usedAt
+      );
 
-  return res.status(201).json({
-    success: true,
-    message: `Your ${vehicleType} listing is FREE for ${FREE_LISTING_DAYS} days.`,
-    paymentRequired: false,
-    amount: 0,
-    car: savedCar
-  });
-}
+      await user.save();
+
+      return res.status(201).json({
+        success: true,
+        message: `Your ${vehicleType} listing is FREE for ${FREE_LISTING_DAYS} days.`,
+        paymentRequired: false,
+        amount: 0,
+        car: savedCar
+      });
+    }
+
     // PAID LISTING
 
     const listingFee = getListingFee(
@@ -266,137 +214,111 @@ if (freeListingAvailable) {
       });
     }
 
-    // CREATE PENDING LISTING
-
-
     const pendingCar = new Car({
-
       ...vehicleData,
-
       isFreeListing: false,
-
       listingFee,
-
       paymentStatus: "PENDING",
-
       status: "PENDING_PAYMENT",
-
       expiresAt: null
-
     });
 
-
-
-    const savedPendingCar =
-      await pendingCar.save();
-
-
+    const savedPendingCar = await pendingCar.save();
 
     return res.status(201).json({
-
       success: true,
-
-      message:
-        `₹${listingFee} payment is required to publish this ${vehicleType}.`,
-
+      message: `₹${listingFee} payment is required to publish this ${vehicleType}.`,
       paymentRequired: true,
-
       amount: listingFee,
-
       carId: savedPendingCar._id,
-
       vehicleType,
-
       car: savedPendingCar
-
     });
-
-
 
   } catch (err) {
-
-    console.error(
-      "ADD VEHICLE ERROR:",
-      err
-    );
+    console.error("ADD VEHICLE ERROR:", err);
 
     return res.status(500).json({
-
       success: false,
-
       message: "Unable to add vehicle",
-
       error: err.message
-
     });
-
   }
-
 };
 
-// 2. GET ALL ACTIVE VEHICLES
+
+// 2. GET ALL ACTIVE AND SOLD VEHICLES
 
 const getAllCars = async (req, res) => {
   try {
     const now = new Date();
 
-    // 1. Automatically deactivate expired listings
+    // Expired ACTIVE listings become DEACTIVATED.
+    // SOLD listings will never be changed here.
     await Car.updateMany(
       {
         status: "ACTIVE",
         expiresAt: {
           $ne: null,
-          $lte: now,
-        },
+          $lte: now
+        }
       },
       {
         $set: {
-          status: "DEACTIVATED",
-        },
+          status: "DEACTIVATED"
+        }
       }
     );
 
-    // 2. Expired booster packs return to normal listing
+    // Expired boosts are removed.
     await Car.updateMany(
       {
         boostStatus: "ACTIVE",
         boostEndDate: {
           $ne: null,
-          $lte: now,
-        },
+          $lte: now
+        }
       },
       {
         $set: {
           boostStatus: "NONE",
           boostType: null,
           boostStartDate: null,
-          boostEndDate: null,
-        },
+          boostEndDate: null
+        }
       }
     );
 
-    // 3. Get all active vehicles
+    // Show ACTIVE and SOLD vehicles on Home Page.
     const cars = await Car.find({
-      status: "ACTIVE",
+      status: {
+        $in: ["ACTIVE", "SOLD"]
+      }
     }).populate("seller", "name phone");
 
-    // 4. Sort boosted vehicles first
+    // Active listings first, SOLD listings afterwards.
     cars.sort((a, b) => {
+      const aSold = a.status === "SOLD";
+      const bSold = b.status === "SOLD";
+
+      if (aSold && !bSold) return 1;
+      if (!aSold && bSold) return -1;
+
       const aBoostActive =
+        !aSold &&
         a.boostStatus === "ACTIVE" &&
         a.boostEndDate &&
         new Date(a.boostEndDate) > now;
 
       const bBoostActive =
+        !bSold &&
         b.boostStatus === "ACTIVE" &&
         b.boostEndDate &&
         new Date(b.boostEndDate) > now;
 
-      // Active boosted vehicles come first
       if (aBoostActive && !bBoostActive) return -1;
       if (!aBoostActive && bBoostActive) return 1;
 
-      // If both are boosted, later expiry comes first
       if (aBoostActive && bBoostActive) {
         return (
           new Date(b.boostEndDate) -
@@ -404,7 +326,6 @@ const getAllCars = async (req, res) => {
         );
       }
 
-      // Normal vehicles: newest listing comes first
       return (
         new Date(b.createdAt) -
         new Date(a.createdAt)
@@ -413,463 +334,227 @@ const getAllCars = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      cars,
+      cars
     });
 
   } catch (err) {
-    console.error(
-      "GET ALL VEHICLES ERROR:",
-      err
-    );
+    console.error("GET ALL VEHICLES ERROR:", err);
 
     return res.status(500).json({
       success: false,
       message: "Unable to get vehicles",
-      error: err.message,
+      error: err.message
     });
   }
 };
-
 // 3. GET SINGLE VEHICLE
 
-
 const getCarById = async (req, res) => {
-
   try {
-
-    const car =
-      await Car.findById(
-        req.params.id
-      )
-        .populate(
-          "seller",
-          "name phone"
-        );
-
-
+    const car = await Car.findById(req.params.id)
+      .populate("seller", "name phone");
 
     if (!car) {
-
       return res.status(404).json({
-
         success: false,
-
         message: "Vehicle not found"
-
       });
-
     }
 
-
-
-    // Automatically deactivate expired vehicle
-
     if (
-
       car.status === "ACTIVE" &&
-
       car.expiresAt &&
-
       car.expiresAt <= new Date()
-
     ) {
-
       car.status = "DEACTIVATED";
-
       await car.save();
-
     }
-
-
-
-    // Expired booster pack returns to normal listing
 
     if (
-
       car.boostStatus === "ACTIVE" &&
-
       car.boostEndDate &&
-
       car.boostEndDate <= new Date()
-
     ) {
-
       car.boostStatus = "NONE";
-
       car.boostType = null;
-
       car.boostStartDate = null;
-
       car.boostEndDate = null;
-
       await car.save();
-
     }
-
-
 
     return res.status(200).json({
-
       success: true,
-
       car
-
     });
-
-
 
   } catch (err) {
-
-    console.error(
-      "GET VEHICLE ERROR:",
-      err
-    );
+    console.error("GET VEHICLE ERROR:", err);
 
     return res.status(500).json({
-
       success: false,
-
       message: "Unable to get vehicle",
-
       error: err.message
-
     });
-
   }
-
 };
-
-
-
 
 // 4. GET MY ADS
 
-
 const getMyAds = async (req, res) => {
-
   try {
-
-    // Get user from JWT
-
     const seller = req.user.id;
 
-
-
-    const user =
-      await User.findById(seller);
-
-
+    const user = await User.findById(seller);
 
     if (!user) {
-
       return res.status(404).json({
-
         success: false,
-
         message: "User not found"
-
       });
-
     }
 
-
-
-    // Automatically deactivate expired ads
-
     await Car.updateMany(
-
       {
-
         seller: user._id,
-
         status: "ACTIVE",
-
         expiresAt: {
-
           $ne: null,
-
           $lte: new Date()
-
         }
-
       },
-
       {
-
         $set: {
-
           status: "DEACTIVATED"
-
         }
-
       }
-
     );
-
-
-
-    // Expired booster packs return to normal listing
 
     await Car.updateMany(
-
       {
-
         seller: user._id,
-
         boostStatus: "ACTIVE",
-
         boostEndDate: {
-
           $ne: null,
-
           $lte: new Date()
-
         }
-
       },
-
       {
-
         $set: {
-
           boostStatus: "NONE",
-
           boostType: null,
-
           boostStartDate: null,
-
           boostEndDate: null
-
         }
-
       }
-
     );
 
-
-
-    // Get only this user's ads
-
-    const cars =
-      await Car.find({
-
-        seller: user._id,
-
-        status: {
-
-          $in: [
-
-            "ACTIVE",
-
-            "DEACTIVATED",
-
-            "SOLD"
-
-          ]
-
-        }
-
-      })
-
-        .sort({
-
-          createdAt: -1
-
-        });
-
-
+    const cars = await Car.find({
+      seller: user._id,
+      status: {
+        $in: [
+          "ACTIVE",
+          "DEACTIVATED",
+          "SOLD"
+        ]
+      }
+    }).sort({
+      createdAt: -1
+    });
 
     return res.status(200).json({
-
       success: true,
-
       cars
-
     });
-
-
 
   } catch (err) {
-
-    console.error(
-      "GET MY ADS ERROR:",
-      err
-    );
+    console.error("GET MY ADS ERROR:", err);
 
     return res.status(500).json({
-
       success: false,
-
       message: "Unable to get your ads",
-
       error: err.message
-
     });
-
   }
-
 };
-
-
-
 
 // 5. REACTIVATE VEHICLE
 
-
 const reactivateCar = async (req, res) => {
-
   try {
-
     const { id } = req.params;
-
-    // Logged-in user from JWT
-
     const seller = req.user.id;
 
-
-
-    const car =
-      await Car.findById(id);
-
-
+    const car = await Car.findById(id);
 
     if (!car) {
-
       return res.status(404).json({
-
         success: false,
-
         message: "Vehicle not found"
-
       });
-
     }
-
-
-
 
     // OWNERSHIP CHECK
 
-
-    if (
-      car.seller.toString() !==
-      seller.toString()
-    ) {
-
+    if (car.seller.toString() !== seller.toString()) {
       return res.status(403).json({
-
         success: false,
-
-        message:
-          "You are not authorized to reactivate this vehicle"
-
+        message: "You are not authorized to reactivate this vehicle"
       });
-
     }
 
+    // SOLD VEHICLE CANNOT BE REACTIVATED
 
-
-
-    // ACTIVE CHECK
-
+    if (car.status === "SOLD") {
+      return res.status(400).json({
+        success: false,
+        message: "This vehicle is already SOLD and cannot be reactivated."
+      });
+    }
 
     if (car.status === "ACTIVE") {
-
       return res.status(400).json({
-
         success: false,
-
-        message:
-          "This vehicle is already active"
-
+        message: "This vehicle is already active"
       });
-
     }
 
-
-
-
-    // PENDING PAYMENT CHECK
-
-
-    if (
-      car.status === "PENDING_PAYMENT"
-    ) {
-
+    if (car.status === "PENDING_PAYMENT") {
       return res.status(400).json({
-
         success: false,
-
-        message:
-          "This vehicle already has a pending payment"
-
+        message: "This vehicle already has a pending payment"
       });
-
     }
 
-
-
-
-    // GET REACTIVATION FEE
-const reactivationFee = getListingFee(
-  car.vehicleType,
-  Number(car.price)
-);
-    if (!reactivationFee) {
-
-      return res.status(400).json({
-
-        success: false,
-
-        message:
-          "Invalid vehicle type"
-
-      });
-
-    }
-
-
-
-    return res.status(200).json({
-
-      success: true,
-
-      message:
-        `${car.vehicleType} reactivation requires ₹${reactivationFee}.`,
-
-      paymentRequired: true,
-
-      amount: reactivationFee,
-
-      carId: car._id,
-
-      vehicleType:
-        car.vehicleType
-
-    });
-
-
-
-  } catch (err) {
-
-    console.error(
-      "REACTIVATE ERROR:",
-      err
+    const reactivationFee = getListingFee(
+      car.vehicleType,
+      Number(car.price)
     );
 
-    return res.status(500).json({
+    if (!reactivationFee) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid vehicle type"
+      });
+    }
 
-      success: false,
-
-      message:
-        "Unable to process reactivation",
-
-      error: err.message
-
+    return res.status(200).json({
+      success: true,
+      message: `${car.vehicleType} reactivation requires ₹${reactivationFee}.`,
+      paymentRequired: true,
+      amount: reactivationFee,
+      carId: car._id,
+      vehicleType: car.vehicleType
     });
 
-  }
+  } catch (err) {
+    console.error("REACTIVATE ERROR:", err);
 
+    return res.status(500).json({
+      success: false,
+      message: "Unable to process reactivation",
+      error: err.message
+    });
+  }
 };
 
 // 6. UPDATE VEHICLE
@@ -906,6 +591,7 @@ const updateCar = async (req, res) => {
     }
 
     // OWNERSHIP CHECK
+
     if (car.seller.toString() !== seller.toString()) {
       return res.status(403).json({
         success: false,
@@ -913,7 +599,17 @@ const updateCar = async (req, res) => {
       });
     }
 
-    // DO NOT CHANGE A LISTING WHILE PAYMENT IS PENDING
+    // SOLD VEHICLE CANNOT BE EDITED
+
+    if (car.status === "SOLD") {
+      return res.status(400).json({
+        success: false,
+        message: "This vehicle is already SOLD and cannot be edited."
+      });
+    }
+
+    // PENDING PAYMENT CHECK
+
     if (car.status === "PENDING_PAYMENT") {
       return res.status(400).json({
         success: false,
@@ -921,7 +617,6 @@ const updateCar = async (req, res) => {
       });
     }
 
-    // MODEL NAME
     const finalModelName = modelName || variant;
 
     if (!finalModelName) {
@@ -931,11 +626,15 @@ const updateCar = async (req, res) => {
       });
     }
 
-    // PRICE VALIDATION
     const numericPrice = Number(price);
 
-    if (price === undefined || price === null || price === "" ||
-        !Number.isFinite(numericPrice) || numericPrice <= 0) {
+    if (
+      price === undefined ||
+      price === null ||
+      price === "" ||
+      !Number.isFinite(numericPrice) ||
+      numericPrice <= 0
+    ) {
       return res.status(400).json({
         success: false,
         message: "Enter a valid vehicle price"
@@ -944,7 +643,7 @@ const updateCar = async (req, res) => {
 
     if (
       (car.vehicleType === "Car" ||
-       car.vehicleType === "Commercial Vehicle") &&
+        car.vehicleType === "Commercial Vehicle") &&
       numericPrice < 10000
     ) {
       return res.status(400).json({
@@ -953,11 +652,12 @@ const updateCar = async (req, res) => {
       });
     }
 
-    // UPDATE VEHICLE
     car.brand = brand;
+
     if (bodyType) {
       car.bodyType = bodyType;
     }
+
     car.modelName = finalModelName;
     car.title = `${brand} ${finalModelName}`;
     car.year = year;
@@ -993,7 +693,7 @@ const updateCar = async (req, res) => {
   }
 };
 
-// 7. CHANGE LISTING STATUS (ACTIVE / DEACTIVATED / SOLD)
+// 7. CHANGE LISTING STATUS
 
 const updateCarStatus = async (req, res) => {
   try {
@@ -1001,7 +701,11 @@ const updateCarStatus = async (req, res) => {
     const seller = req.user.id;
     const { status } = req.body;
 
-    const allowedStatuses = ["ACTIVE", "DEACTIVATED", "SOLD"];
+    const allowedStatuses = [
+      "ACTIVE",
+      "DEACTIVATED",
+      "SOLD"
+    ];
 
     if (!allowedStatuses.includes(status)) {
       return res.status(400).json({
@@ -1020,6 +724,7 @@ const updateCarStatus = async (req, res) => {
     }
 
     // OWNERSHIP CHECK
+
     if (car.seller.toString() !== seller.toString()) {
       return res.status(403).json({
         success: false,
@@ -1027,7 +732,17 @@ const updateCarStatus = async (req, res) => {
       });
     }
 
-    // PENDING PAYMENT LISTINGS CANNOT BE CHANGED
+    // SOLD LISTING IS FINAL
+
+    if (car.status === "SOLD") {
+      return res.status(400).json({
+        success: false,
+        message: "This vehicle is already SOLD. Its status cannot be changed."
+      });
+    }
+
+    // PENDING PAYMENT CHECK
+
     if (car.status === "PENDING_PAYMENT") {
       return res.status(400).json({
         success: false,
@@ -1035,18 +750,17 @@ const updateCarStatus = async (req, res) => {
       });
     }
 
-    // A deactivated listing cannot be switched back on or changed.
-    // The seller has to post the vehicle again as a new listing.
+    // DEACTIVATED LISTING CHECK
+
     if (car.status === "DEACTIVATED") {
       return res.status(400).json({
         success: false,
-        message:
-          "A deactivated listing cannot be activated again. Please post it as a new listing."
+        message: "A deactivated listing cannot be activated again. Please post it as a new listing."
       });
     }
 
-    // An expired listing cannot be switched on for free.
-    // It must go through the paid reactivation.
+    // EXPIRED LISTING CHECK
+
     if (
       status === "ACTIVE" &&
       car.expiresAt &&
@@ -1054,8 +768,7 @@ const updateCarStatus = async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message:
-          "This listing has expired. Please reactivate it with payment."
+        message: "This listing has expired. Please reactivate it with payment."
       });
     }
 
@@ -1097,6 +810,7 @@ const deleteCar = async (req, res) => {
     }
 
     // OWNERSHIP CHECK
+
     if (car.seller.toString() !== seller.toString()) {
       return res.status(403).json({
         success: false,
@@ -1124,23 +838,13 @@ const deleteCar = async (req, res) => {
 
 // EXPORT
 
-
 module.exports = {
-
   addCar,
-
   getAllCars,
-
   getCarById,
-
   getMyAds,
-
   reactivateCar,
-
   updateCar,
-
   updateCarStatus,
-
   deleteCar
-
 };

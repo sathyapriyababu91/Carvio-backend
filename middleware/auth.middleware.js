@@ -13,7 +13,9 @@ const verifyToken = (req, res, next) => {
     req.user = verified; // user id and role request-la save agum
     next();
   } catch (err) {
-    res.status(400).json({ success: false, message: "Invalid Token!" });
+    // FIX: an invalid / expired token is 401 (was 400), so the app
+    // signs the person out and shows the login page.
+    res.status(401).json({ success: false, message: "Invalid Token!" });
   }
 };
 
