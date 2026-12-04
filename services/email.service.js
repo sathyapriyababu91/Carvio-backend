@@ -1,42 +1,54 @@
 
 const nodemailer = require('nodemailer');
 
-const email = process.env.CARVIO_EMAIL;
-const appPassword = process.env.CARVIO_EMAIL_APP_PASSWORD;
-
-const transporter = nodemailer.createTransport({
-  service: 'gmail',
-  auth: {
-    user: email,
-    pass: appPassword,
-  },
-});
-
 const sendFeedbackEmail = async ({
   name,
   phone,
   category,
   message,
 }) => {
+  const email = process.env.EMAIL_USER?.trim();
+  const appPassword = process.env.EMAIL_PASS?.replace(/\s/g, '');
+
   if (!email || !appPassword) {
-    throw new Error('CARVIO email credentials are missing in .env');
+    throw new Error('CARVIO email credentials are missing.');
   }
 
-  return transporter.sendMail({
+  const transporter = nodemailer.createTransport({
+    host: 'smtp.gmail.com',
+    port: 465,
+    secure: true,
+    auth: {
+      user: email,
+      pass: appPassword,
+    },
+    connectionTimeout: 15000,
+    greetingTimeout: 15000,
+    socketTimeout: 20000,
+  });
+
+  await transporter.verify();
+
+  const result = await transporter.sendMail({
     from: `"CARVIO Support" <${email}>`,
     to: email,
+    replyTo: email,
     subject: `CARVIO Support Feedback: ${category}`,
-    text: [
-      'New feedback received from CARVIO website',
-      '',
-      `Name: ${name}`,
-      `Mobile: ${phone}`,
-      `Category: ${category}`,
-      '',
-      'Message:',
-      message,
-    ].join('\n'),
+    text: `
+New feedback received from CARVIO.
+
+Name: ${name}
+Mobile: ${phone}
+Category: ${category}
+
+Message:
+${message}
+`,
   });
+
+  console.log('FEEDBACK EMAIL SENT:', result.messageId);
+
+  return result;
 };
 
 module.exports = { sendFeedbackEmail };

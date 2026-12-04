@@ -23,6 +23,7 @@ const aiRoutes = require("./routes/ai.routes");
 const feedbackRoutes = require("./routes/feedback.routes");
 const rtoRoutes = require("./routes/rto.routes");
 const registrationRoutes = require("./routes/registration.routes");
+
 const {
   setSocketIO,
 } = require("./utils/socket");
@@ -73,6 +74,7 @@ app.use("/ai", aiRoutes);
 app.use("/feedbacks", feedbackRoutes);
 app.use("/api/rto", rtoRoutes);
 app.use("/api/registration", registrationRoutes);
+
 
 // FIX: the RTO page calls /registration/search (without "/api"), so the
 // same routes are also available on these paths. The /api paths above

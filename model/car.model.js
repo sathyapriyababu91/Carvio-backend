@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 
 const carSchema = new mongoose.Schema(
@@ -28,6 +29,12 @@ const carSchema = new mongoose.Schema(
       trim: true
     },
 
+variant: {
+  type: String,
+  trim: true,
+  default: '',
+},
+
     year: {
       type: Number,
       required: true
@@ -47,16 +54,17 @@ const carSchema = new mongoose.Schema(
       default: ""
     },
 
-    // SEATS (used for cars)
+    // SEATS
     seats: {
       type: Number,
       default: null
     },
 
-    // FEATURES (Sunroof, Rear AC, ...)
+    // FEATURES
     features: [
       {
-        type: String
+        type: String,
+        trim: true
       }
     ],
 
@@ -103,10 +111,7 @@ const carSchema = new mongoose.Schema(
       required: true
     },
 
-    // PAYMENT METHOD SELECTED BY SELLER
-    // "Bank Transfer" and "Finance / Loan" are no longer shown in the app,
-    // but they stay here so the older listings that already use them
-    // remain valid.
+    // PAYMENT METHOD
     paymentMethod: {
       type: String,
       enum: [
@@ -120,10 +125,63 @@ const carSchema = new mongoose.Schema(
       required: true
     },
 
-    // LOCATION
+    // LOCATION - LEGACY DISPLAY FIELD
     location: {
       type: String,
-      required: true
+      required: true,
+      trim: true
+    },
+
+    // STRUCTURED LOCATION DETAILS
+    locationDetails: {
+      street: {
+        type: String,
+        trim: true,
+        default: ""
+      },
+      area: {
+        type: String,
+        trim: true,
+        default: ""
+      },
+      city: {
+        type: String,
+        trim: true,
+        default: ""
+      },
+      district: {
+        type: String,
+        trim: true,
+        default: ""
+      },
+      state: {
+        type: String,
+        trim: true,
+        default: ""
+      },
+      pincode: {
+        type: String,
+        trim: true,
+        default: ""
+      },
+      country: {
+        type: String,
+        trim: true,
+        default: "India"
+      },
+      formattedAddress: {
+        type: String,
+        trim: true,
+        default: ""
+      },
+      latitude: {
+        type: Number,
+        default: null
+      },
+      longitude: {
+        type: Number,
+        default: null
+      }
     },
 
     // DESCRIPTION

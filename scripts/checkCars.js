@@ -1,13 +1,3 @@
-/**
- * CARIVO - vehicle listing check
- *
- *   node scripts/checkCars.js                  -> READ ONLY: every listing with its status and expiry date
- *   node scripts/checkCars.js --extend=30      -> expired listings: status ACTIVE, expiry = today + 30 days
- *   node scripts/checkCars.js --db=carivo      -> DB name (only if it is not in MONGO_URI)
- *
- * Only the "Cars" collection is read. --extend changes only listings that
- * have already expired; listings that are still valid are never touched.
- */
 const dns = require("dns");
 
 try {

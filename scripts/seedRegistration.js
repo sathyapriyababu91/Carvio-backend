@@ -331,7 +331,7 @@ const main = async () => {
 
   const mongoose = require("mongoose");
   const RTO = require("../model/RTO.model");
-  // DB பேர்: --db=carivo அல்லது DB_NAME; இல்லன்னா URI-ல இருக்கறது
+ 
   const dbArg = (args.find((a) => a.startsWith("--db=")) || "").split("=")[1];
   const dbName = dbArg || process.env.DB_NAME;
   await mongoose.connect(process.env.MONGO_URI, dbName ? { dbName } : {});
